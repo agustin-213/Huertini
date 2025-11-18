@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tabla en Tiempo Real</title>
+    <style>
+        body {
+          font-family: "Poppins", sans-serif;
+          background: radial-gradient(circle at top, #1a1a1a, #0c0c0c);
+          color: #fff;
+          margin: 0;
+          padding: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          min-height: 100vh;
+        }
+      
+        h1 {
+          margin-top: 40px;
+          font-size: 32px;
+          color: #ff6b6b;
+          text-shadow: 0 3px 10px rgba(0,0,0,0.5);
+        }
+      
+        .container {
+          margin-top: 40px;
+          background: #1b1b1b;
+          padding: 30px 40px;
+          border-radius: 15px;
+          box-shadow: 0 0 15px rgba(0,0,0,0.5);
+          width: 90%;
+          max-width: 800px;
+        }
+      
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          background: #2a2a2a;
+          border-radius: 10px;
+          overflow: hidden;
+        }
+      
+        table th {
+          background: #a81414;
+          padding: 12px;
+          text-align: left;
+          font-size: 18px;
+        }
+      
+        table td {
+          padding: 12px;
+          border-bottom: 1px solid #444;
+        }
+      
+        table tr:hover {
+          background: #333;
+          transition: 0.2s;
+        }
+      
+        .historial {
+          margin-top: 30px;
+          background: #1f1f1f;
+          padding: 20px;
+          border-radius: 10px;
+        }
+      
+        .historial h2 {
+          color: #ff6b6b;
+          margin-bottom: 15px;
+        }
+      
+        .historial ul {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+        }
+      
+        .historial li {
+          background: #2a2a2a;
+          padding: 10px 12px;
+          border-radius: 8px;
+          margin-bottom: 8px;
+          border-left: 4px solid #a81414;
+        }
+      </style>
+</head>
+
+<body>
+    <h1>Tabla Actualizada en Tiempo Real</h1>
+    <div class="container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Dato</th>
+                    <th>Fecha</th>
+                </tr>
+            </thead>
+            <tbody id="tablaBody">
+                <!-- Filas que se llenarán automáticamente -->
+            </tbody>
+        </table>
+        <div class="historial">
+            <h2>Historial</h2>
+            <ul id="listaHistorial"></ul>
+        </div>
+    </div>
+</body>
+
+    <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDmN4qBz3Aw5x7GO0Z-jB_viG6esOtbFVI",
+    authDomain: "huertili-datini.firebaseapp.com",
+    databaseURL: "https://huertili-datini-default-rtdb.firebaseio.com",
+    projectId: "huertili-datini",
+    storageBucket: "huertili-datini.firebasestorage.app",
+    messagingSenderId: "675544360936",
+    appId: "1:675544360936:web:e50313a4113bf99980265d"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const datosRef = ref(db, "datos");
+
+  const tablaBody = document.getElementById("tablaBody");
+  const listaHistorial = document.getElementById("listaHistorial");
+
+  onValue(datosRef, (snapshot) => {
+    const data = snapshot.val();
+
+    tablaBody.innerHTML = `
+      <tr>
+        <td>1</td>
+        <td>Humedad Aire</td>
+        <td>${data.humedadAire}</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Humedad Suelo</td>
+        <td>${data.humedadSuelo}</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>Temperatura</td>
+        <td>${data.temperatura}</td>
+      </tr>
+    `;
+
+    listaHistorial.innerHTML = ""; // Limpia el historial
+    Object.keys(data).forEach(key => {
+      const li = document.createElement("li");
+      li.textContent = `${key}: ${data[key]}`;
+      listaHistorial.appendChild(li);
+    });
+  });
+</script>
