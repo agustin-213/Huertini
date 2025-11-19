@@ -6,90 +6,134 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tabla en Tiempo Real</title>
     <style>
-        body {
-          font-family: "Poppins", sans-serif;
-          background: radial-gradient(circle at top, #1a1a1a, #0c0c0c);
-          color: #fff;
-          margin: 0;
-          padding: 0;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          min-height: 100vh;
-        }
-      
-        h1 {
-          margin-top: 40px;
-          font-size: 32px;
-          color: #ff6b6b;
-          text-shadow: 0 3px 10px rgba(0,0,0,0.5);
-        }
-      
-        .container {
-          margin-top: 40px;
-          background: #1b1b1b;
-          padding: 30px 40px;
-          border-radius: 15px;
-          box-shadow: 0 0 15px rgba(0,0,0,0.5);
-          width: 90%;
-          max-width: 800px;
-        }
-      
-        table {
-          width: 100%;
-          border-collapse: collapse;
-          background: #2a2a2a;
-          border-radius: 10px;
-          overflow: hidden;
-        }
-      
-        table th {
-          background: #a81414;
-          padding: 12px;
-          text-align: left;
-          font-size: 18px;
-        }
-      
-        table td {
-          padding: 12px;
-          border-bottom: 1px solid #444;
-        }
-      
-        table tr:hover {
-          background: #333;
-          transition: 0.2s;
-        }
-      
-        .historial {
-          margin-top: 30px;
-          background: #1f1f1f;
-          padding: 20px;
-          border-radius: 10px;
-        }
-      
-        .historial h2 {
-          color: #ff6b6b;
-          margin-bottom: 15px;
-        }
-      
-        .historial ul {
-          list-style: none;
-          padding: 0;
-          margin: 0;
-        }
-      
-        .historial li {
-          background: #2a2a2a;
-          padding: 10px 12px;
-          border-radius: 8px;
-          margin-bottom: 8px;
-          border-left: 4px solid #a81414;
-        }
+        /* La animación funciona aplicando "fadeSlideIn" al body y elementos principales.
+   Esta animación reduce la opacidad y baja ligeramente el contenido al iniciar,
+   luego lo trae suavemente hacia su posición final con opacidad completa.
+   También se usa "tableAppear" para hacer que la tabla surja con un pequeño zoom.
+*/
+
+@keyframes fadeSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tableAppear {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+body {
+  font-family: "Poppins", sans-serif;
+  background: linear-gradient(135deg, #FFE9D6, #FFD8B1);
+  margin: 0;
+  padding: 0;
+  color: #5A3E36;
+  animation: fadeSlideIn 0.8s ease-out forwards;
+}
+
+h1 {
+  text-align: center;
+  margin-top: 40px;
+  font-size: 36px;
+  color: #FF7B54;
+  text-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  animation: fadeSlideIn 1.2s ease-out forwards;
+}
+
+.container {
+  background: #FFF4EC;
+  margin: 40px auto;
+  padding: 30px 40px;
+  width: 90%;
+  max-width: 850px;
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  border: 2px solid #E6A984;
+  animation: fadeSlideIn 1.5s ease-out forwards;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  animation: tableAppear 1.2s ease-out forwards;
+}
+
+table th {
+  background: #FF7B54;
+  color: white;
+  padding: 14px;
+  font-size: 18px;
+  letter-spacing: 0.5px;
+}
+
+table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #FFD0A8;
+}
+
+table tr:nth-child(even) {
+  background-color: #FFF4EC;
+}
+
+table tr:hover {
+  background: #FFE2C6;
+  transition: 0.25s;
+}
+
+.historial {
+  margin-top: 30px;
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+  border: 2px solid #E6A984;
+  animation: fadeSlideIn 1.7s ease-out forwards;
+}
+
+.historial h2 {
+  color: #FF7B54;
+  margin-bottom: 12px;
+  font-size: 24px;
+}
+
+.historial ul {
+  list-style: none;
+  padding: 0;
+}
+
+.historial li {
+  background: #FFF4EC;
+  border-left: 6px solid #FF7B54;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  transition: 0.25s;
+}
+
+.historial li:hover {
+  background: #FFE2C6;
+  transform: translateX(4px);
+}
+
       </style>
 </head>
 
 <body>
-    <h1>Tabla Actualizada en Tiempo Real</h1>
+    <h1>Datos De La Huerta</h1>
     <div class="container">
         <table>
             <thead>
@@ -111,53 +155,84 @@
 </body>
 
     <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, get, child } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyDmN4qBz3Aw5x7GO0Z-jB_viG6esOtbFVI",
-    authDomain: "huertili-datini.firebaseapp.com",
-    databaseURL: "https://huertili-datini-default-rtdb.firebaseio.com",
-    projectId: "huertili-datini",
-    storageBucket: "huertili-datini.firebasestorage.app",
-    messagingSenderId: "675544360936",
-    appId: "1:675544360936:web:e50313a4113bf99980265d"
-  };
+const firebaseConfig = {
+  apiKey: "AIzaSyDmN4qBz3Aw5x7GO0Z-jB_viG6esOtbFVI",
+  authDomain: "huertili-datini.firebaseapp.com",
+  databaseURL: "https://huertili-datini-default-rtdb.firebaseio.com",
+  projectId: "huertili-datini",
+  storageBucket: "huertili-datini.firebasestorage.app",
+  messagingSenderId: "675544360936",
+  appId: "1:675544360936:web:e50313a4113bf99980265d"
+};
 
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
 
-  const datosRef = ref(db, "datos");
+// --------- FUNCIONES DE FECHAS ---------
+function hoy() {
+  return new Date().toISOString().slice(0, 10);
+}
 
-  const tablaBody = document.getElementById("tablaBody");
-  const listaHistorial = document.getElementById("listaHistorial");
+function ayer() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
 
-  onValue(datosRef, (snapshot) => {
-    const data = snapshot.val();
+// --------- REFERENCIAS ---------
+const datosRef = ref(db, "datos");
+const historialAyerRef = ref(db, "historial/" + ayer());
 
-    tablaBody.innerHTML = `
-      <tr>
-        <td>1</td>
-        <td>Humedad Aire</td>
-        <td>${data.humedadAire}</td>
-      </tr>
-      <tr>
-        <td>2</td>
-        <td>Humedad Suelo</td>
-        <td>${data.humedadSuelo}</td>
-      </tr>
-      <tr>
-        <td>3</td>
-        <td>Temperatura</td>
-        <td>${data.temperatura}</td>
-      </tr>
-    `;
+const tablaBody = document.getElementById("tablaBody");
+const listaHistorial = document.getElementById("listaHistorial");
 
-    listaHistorial.innerHTML = ""; // Limpia el historial
-    Object.keys(data).forEach(key => {
-      const li = document.createElement("li");
-      li.textContent = `${key}: ${data[key]}`;
-      listaHistorial.appendChild(li);
-    });
+// --------- MOSTRAR DATOS EN TIEMPO REAL ---------
+onValue(datosRef, async (snapshot) => {
+  const data = snapshot.val();
+
+  tablaBody.innerHTML = `
+    <tr>
+      <td>1</td>
+      <td>Humedad Aire</td>
+      <td>${data.humedadAire}</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Humedad Suelo</td>
+      <td>${data.humedadSuelo}</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Temperatura</td>
+      <td>${data.temperatura}</td>
+    </tr>
+  `;
+
+  // GUARDAR LOS DATOS DE HOY EN /historial/YYYY-MM-DD
+  const hoyPath = ref(db, "historial/" + hoy());
+  await set(hoyPath, data);
+});
+
+// --------- CARGAR HISTORIAL DE AYER ---------
+get(historialAyerRef).then((snapshot) => {
+  listaHistorial.innerHTML = "";
+
+  if (!snapshot.exists()) {
+    const li = document.createElement("li");
+    li.textContent = "No hay datos guardados del día anterior.";
+    listaHistorial.appendChild(li);
+    return;
+  }
+
+  const dataAyer = snapshot.val();
+
+  Object.keys(dataAyer).forEach((key) => {
+    const li = document.createElement("li");
+    li.textContent = `${key}: ${dataAyer[key]}`;
+    listaHistorial.appendChild(li);
   });
+});
 </script>
