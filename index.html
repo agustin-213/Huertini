@@ -2,18 +2,15 @@
 <html lang="es">
 
 <head>
-  <meta charset="UTF-8" />
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Datos de la Huerta</title>
+    <title>Tabla en Tiempo Real</title>
     <style>
         /* La animación funciona aplicando "fadeSlideIn" al body y elementos principales.
    Esta animación reduce la opacidad y baja ligeramente el contenido al iniciar,
    luego lo trae suavemente hacia su posición final con opacidad completa.
    También se usa "tableAppear" para hacer que la tabla surja con un pequeño zoom.
 */
-/* ================================
-   ANIMACIONES ORIGINALES
-================================ */
 
 @keyframes fadeSlideIn {
   0% {
@@ -36,10 +33,6 @@
     transform: scale(1);
   }
 }
-
-/* ================================
-   ESTILOS BASE
-================================ */
 
 body {
   font-family: "Poppins", sans-serif;
@@ -79,7 +72,6 @@ table {
   overflow: hidden;
   animation: tableAppear 1.2s ease-out forwards;
 }
-
 table th {
   background: #FF7B54;
   color: white;
@@ -87,6 +79,11 @@ table th {
   font-size: 18px;
   letter-spacing: 0.5px;
 }
+
+table th:nth-child(2) {
+  text-align: center;
+}
+
 
 table td {
   padding: 12px 14px;
@@ -101,10 +98,6 @@ table tr:hover {
   background: #FFE2C6;
   transition: 0.25s;
 }
-
-/* ================================
-   HISTORIAL
-================================ */
 
 .historial {
   margin-top: 30px;
@@ -140,190 +133,110 @@ table tr:hover {
   transform: translateX(4px);
 }
 
-/* ================================
-   🎯 NUEVO: CONTENEDOR DEL GRÁFICO
-================================ */
-
-.chart-container {
-  display: none;         /* 🔥 oculto al inicio */
-  width: 100%;
-  max-width: 650px;
-  background: #FFF4EC;
-  margin: 25px auto;
-  padding: 20px;
-  border-radius: 15px;
-  border: 2px solid #E6A984;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
-  animation: fadeSlideIn 0.8s ease-out forwards;
-}
-
-/* 🔥 Resalta la fila que es interactiva */
-table tr {
-  cursor: pointer;
-}
-
       </style>
 </head>
+
 <body>
-  <h1>Datos De La Huerta</h1>
-
-  <div class="container">
-    <table>
-      <thead>
-        <tr>
-          <th></th>
-          <th>Dato</th>
-          <th>Valor</th>
-        </tr>
-      </thead>
-      <tbody id="tablaBody"></tbody>
-    </table>
-
-    <div class="historial">
-      <h2>Historial</h2>
-      <ul id="listaHistorial"></ul>
+    <h1>Datos De La Huerta</h1>
+    <div class="container">
+        <table>
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>Dato</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="tablaBody">
+                <!-- Filas que se llenarán automáticamente -->
+            </tbody>
+        </table>
+        <div class="historial">
+            <h2>Historial</h2>
+            <ul id="listaHistorial"></ul>
+        </div>
     </div>
-  </div>
-
-  <!-- Botón para gráficos -->
-  <button id="btnGraficos" class="btn-graficos">Ver gráficos</button>
-
-  <!-- POPUP -->
-  <div id="overlayGraficos" class="overlay-hidden">
-    <div class="grafico-container">
-      <span id="cerrarPopup" class="cerrar-popup">✕</span>
-
-      <h2>Gráficos de Hoy</h2>
-
-      <canvas id="chartHumedadSuelo"></canvas>
-      <canvas id="chartHumedadAire"></canvas>
-      <canvas id="chartTemperatura"></canvas>
-    </div>
-  </div>
 </body>
-<script>
-/* =====================================================================
-   ESTRUCTURA DE DATOS
-   ===================================================================== */
 
-let historial = [];  // cada entrada será { suelo, aire, temp, hora }
+    <script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, get, child } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
 
-/* =====================================================================
-   CARGA DE LA TABLA Y DEL HISTORIAL
-   ===================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyDmN4qBz3Aw5x7GO0Z-jB_viG6esOtbFVI",
+  authDomain: "huertili-datini.firebaseapp.com",
+  databaseURL: "https://huertili-datini-default-rtdb.firebaseio.com",
+  projectId: "huertili-datini",
+  storageBucket: "huertili-datini.firebasestorage.app",
+  messagingSenderId: "675544360936",
+  appId: "1:675544360936:web:e50313a4113bf99980265d"
+};
 
-function agregarDato(suelo, aire, temp) {
-  const hora = new Date().toLocaleTimeString();
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
 
-  const registro = { suelo, aire, temp, hora };
-  historial.push(registro);
-
-  actualizarTabla();
-  actualizarHistorial();
+// --------- FUNCIONES DE FECHAS ---------
+function hoy() {
+  return new Date().toISOString().slice(0, 10);
 }
 
-function actualizarTabla() {
-  const tbody = document.getElementById("tablaBody");
-  tbody.innerHTML = "";
-
-  historial.forEach((d, i) => {
-    const fila = document.createElement("tr");
-
-    fila.innerHTML = `
-      <td>${i + 1}</td>
-      <td>${d.hora}</td>
-      <td>🟫 ${d.suelo}% / 💧 ${d.aire}% / 🌡️ ${d.temp}°C</td>
-    `;
-
-    // 👉 DOBLE CLICK PARA ABRIR GRÁFICOS DE ESTE DATO
-    fila.addEventListener("dblclick", () => {
-      mostrarGraficos([d]);
-    });
-
-    tbody.appendChild(fila);
-  });
+function ayer() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toISOString().slice(0, 10);
 }
 
-function actualizarHistorial() {
-  const ul = document.getElementById("listaHistorial");
-  ul.innerHTML = "";
+// --------- REFERENCIAS ---------
+const datosRef = ref(db, "datos");
+const historialAyerRef = ref(db, "historial/" + ayer());
 
-  historial.forEach(d => {
-    const li = document.createElement("li");
-    li.textContent = `${d.hora}: Suelo ${d.suelo}%, Aire ${d.aire}%, Temp ${d.temp}°C`;
-    ul.appendChild(li);
-  });
-}
+const tablaBody = document.getElementById("tablaBody");
+const listaHistorial = document.getElementById("listaHistorial");
 
-/* =====================================================================
-   POPUP
-   ===================================================================== */
+// --------- MOSTRAR DATOS EN TIEMPO REAL ---------
+onValue(datosRef, async (snapshot) => {
+  const data = snapshot.val();
 
-const overlay = document.getElementById("overlayGraficos");
-const btnCerrar = document.getElementById("cerrarPopup");
+  tablaBody.innerHTML = `
+    <tr>
+      <td>1</td>
+      <td>Humedad Aire</td>
+      <td>${data.humedadAire}</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Humedad Suelo</td>
+      <td>${data.humedadSuelo}</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Temperatura</td>
+      <td>${data.temperatura}</td>
+    </tr>
+  `;
 
-btnCerrar.addEventListener("click", () => {
-  overlay.classList.add("overlay-hidden");
+  // GUARDAR LOS DATOS DE HOY EN /historial/YYYY-MM-DD
+  const hoyPath = ref(db, "historial/" + hoy());
+  await set(hoyPath, data);
 });
 
-/* =====================================================================
-   GRÁFICOS
-   ===================================================================== */
+// --------- CARGAR HISTORIAL DE AYER ---------
+get(historialAyerRef).then((snapshot) => {
+  listaHistorial.innerHTML = "";
 
-function mostrarGraficos(datos) {
-  overlay.classList.remove("overlay-hidden");
+  if (!snapshot.exists()) {
+    const li = document.createElement("li");
+    li.textContent = "No hay datos guardados del día anterior.";
+    listaHistorial.appendChild(li);
+    return;
+  }
 
-  const horas = datos.map(d => d.hora);
-  const hSuelo = datos.map(d => d.suelo);
-  const hAire = datos.map(d => d.aire);
-  const temps = datos.map(d => d.temp);
+  const dataAyer = snapshot.val();
 
-  // Humedad del suelo
-  new Chart(document.getElementById("chartHumedadSuelo"), {
-    type: "line",
-    data: {
-      labels: horas,
-      datasets: [{
-        label: "Humedad Suelo (%)",
-        data: hSuelo,
-        borderWidth: 2
-      }]
-    }
+  Object.keys(dataAyer).forEach((key) => {
+    const li = document.createElement("li");
+    li.textContent = `${key}: ${dataAyer[key]}`;
+    listaHistorial.appendChild(li);
   });
-
-  // Humedad del aire
-  new Chart(document.getElementById("chartHumedadAire"), {
-    type: "line",
-    data: {
-      labels: horas,
-      datasets: [{
-        label: "Humedad Aire (%)",
-        data: hAire,
-        borderWidth: 2
-      }]
-    }
-  });
-
-  // Temperatura
-  new Chart(document.getElementById("chartTemperatura"), {
-    type: "line",
-    data: {
-      labels: horas,
-      datasets: [{
-        label: "Temperatura (°C)",
-        data: temps,
-        borderWidth: 2
-      }]
-    }
-  });
-}
-
-/* =====================================================================
-   EJEMPLO AUTOMÁTICO PARA QUE TENGAS DATOS (BORRAR SI NO LO QUERÉS)
-   ===================================================================== */
-
-agregarDato(30, 50, 22);
-agregarDato(40, 48, 23);
-agregarDato(38, 55, 21);
-
+});
 </script>
